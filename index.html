@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 Pharmacy: Home</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #065f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #047857;
+        }
+        /* Inter font setup */
+        html { font-family: 'Inter', sans-serif; }
+
+        /* Custom styles for the overlay/popup */
+        .modal-overlay {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            position: relative;
+            background-color: #fff;
+            margin: 15vh auto; /* 15% from the top and centered, adjusted for better view on smaller screens */
+            padding: 20px;
+            border: none;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 12px;
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Header / Sticky Navbar -->
+    <header class="bg-emerald-100 text-emerald-900 shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="#" class="text-2xl font-bold tracking-tight text-emerald-800 flex items-center">
+                <i class="fas fa-prescription-bottle-alt mr-2 text-emerald-600"></i>
+                404 Pharmacy
+            </a>
+            
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex space-x-6 font-semibold">
+                <a href="#" class="hover:text-emerald-600 transition duration-300">Home</a>
+                <a href="#" class="hover:text-emerald-600 transition duration-300" onclick="showPopup('video')">Video Consult</a>
+                <a href="#" class="hover:text-emerald-600 transition duration-300">Prescriptions</a>
+                <a href="#" class="hover:text-emerald-600 transition duration-300">About Us</a>
+                <!-- Dashboard link visibility controlled by JS based on user role -->
+                <a id="dashboard-link" href="#" class="text-red-600 font-bold hover:text-red-700 transition duration-300 hidden" onclick="showPopup('dashboard')">Dashboard</a>
+            </nav>
+
+            <!-- User Actions & Mobile Menu Button -->
+            <div class="flex items-center space-x-4">
+                <button class="text-xl hover:text-emerald-600 transition duration-300 hidden md:block" title="Shopping Cart">
+                    <i class="fas fa-shopping-cart"></i>
+                </button>
+                <div id="auth-controls" class="flex items-center space-x-2">
+                    <!-- Login/Sign Out Button -->
+                    <button id="login-toggle-btn" 
+                            class="bg-emerald-600 text-white px-3 py-1 text-sm rounded-lg hover:bg-emerald-700 transition duration-300 font-semibold"
+                            onclick="handleAuthToggle()">
+                        Login
+                    </button>
+                </div>
+                <div id="auth-status" class="flex items-center space-x-2 text-sm">
+                    <!-- User status and ID will be displayed here -->
+                </div>
+                <button id="mobile-menu-btn" class="text-2xl md:hidden hover:text-emerald-600 transition duration-300" title="Menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Menu (Hidden by default) -->
+    <div id="mobile-menu" class="hidden md:hidden fixed inset-0 bg-white z-40 p-6 shadow-xl transform translate-x-full transition-transform duration-300 ease-in-out">
+        <div class="flex justify-end">
+            <button id="close-mobile-menu" class="text-3xl text-gray-700 hover:text-red-500"><i class="fas fa-times"></i></button>
+        </div>
+        <nav class="flex flex-col space-y-4 mt-8 text-xl font-medium text-gray-700">
+            <a href="#" class="p-3 rounded-lg hover:bg-emerald-50 transition duration-300"><i class="fas fa-home mr-3"></i>Home</a>
+            <a href="#" class="p-3 rounded-lg hover:bg-emerald-50 transition duration-300" onclick="showPopup('video')"><i class="fas fa-video mr-3"></i>Video Consult</a>
+            <a href="#" class="p-3 rounded-lg hover:bg-emerald-50 transition duration-300"><i class="fas fa-file-prescription mr-3"></i>Prescriptions</a>
+            <a href="#" class="p-3 rounded-lg hover:bg-emerald-50 transition duration-300"><i class="fas fa-info-circle mr-3"></i>About Us</a>
+            <!-- Mobile Dashboard link visibility controlled by JS based on user role -->
+            <a id="mobile-dashboard-link" href="#" class="p-3 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition duration-300 hidden" onclick="showPopup('dashboard')"><i class="fas fa-tachometer-alt mr-3"></i>Dashboard</a>
+            <hr class="my-2">
+            <a href="#" class="p-3 rounded-lg hover:bg-emerald-50 transition duration-300"><i class="fas fa-shopping-cart mr-3"></i>Cart</a>
+            <button id="mobile-auth-toggle-btn" class="p-3 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition duration-300" onclick="handleAuthToggle()"><i class="fas fa-sign-in-alt mr-3"></i>Login</button>
+        </nav>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="container mx-auto px-4 py-8">
+        
+        <div id="loading-indicator" class="text-center text-emerald-600 text-lg font-semibold my-8 hidden">
+            <i class="fas fa-spinner fa-spin mr-2"></i> Loading Products...
+        </div>
+
+        <!-- Hero Section / Search Bar -->
+        <section class="bg-white p-6 md:p-10 rounded-xl shadow-lg mb-10 border border-emerald-100">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-2">Your Health, Delivered.</h1>
+            <p class="text-lg text-gray-600 mb-6">Find medicines, book consultations, and manage your health, all in one place.</p>
+            
+            <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4">
+                <!-- Search Input Group -->
+                <div class="flex-grow flex items-center border border-gray-300 rounded-lg overflow-hidden bg-white shadow-inner">
+                    <input type="text" id="search-input" placeholder="Search for products, symptoms, or brands..." 
+                           class="w-full p-3 focus:outline-none text-gray-700 placeholder-gray-500 text-base">
+                    <button id="search-button" 
+                            class="bg-emerald-600 text-white p-3 px-5 hover:bg-emerald-700 transition duration-300 focus:outline-none">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                
+                <!-- Video Consult Button -->
+                <button onclick="showPopup('video')" 
+                        class="bg-rose-500 text-white p-3 rounded-lg shadow-md hover:bg-rose-600 transition duration-300 font-semibold md:w-auto w-full flex items-center justify-center">
+                    <i class="fas fa-video mr-2"></i> Book Video Consult
+                </button>
+            </div>
+        </section>
+        
+        <!-- Category Spotlight -->
+        <section class="mb-10">
+            <h2 class="text-2xl font-bold text-gray-700 mb-4">Popular Categories</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                <!-- Category Card 1 -->
+                <button onclick="simulateSearch('fever')" class="category-btn bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300 flex flex-col items-center justify-center border-t-4 border-emerald-500">
+                    <i class="fas fa-thermometer-half text-3xl text-red-500 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-700 text-center">Fever & Pain</span>
+                </button>
+                <!-- Category Card 2 -->
+                <button onclick="simulateSearch('vitamins')" class="category-btn bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300 flex flex-col items-center justify-center border-t-4 border-yellow-500">
+                    <i class="fas fa-capsules text-3xl text-yellow-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-700 text-center">Vitamins & Supplements</span>
+                </button>
+                <!-- Category Card 3 -->
+                <button onclick="simulateSearch('skincare')" class="category-btn bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300 flex flex-col items-center justify-center border-t-4 border-sky-500">
+                    <i class="fas fa-face-mask text-3xl text-sky-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-700 text-center">Skin Care</span>
+                </button>
+                <!-- Category Card 4 -->
+                <button onclick="simulateSearch('first aid')" class="category-btn bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300 flex flex-col items-center justify-center border-t-4 border-indigo-500">
+                    <i class="fas fa-bandage text-3xl text-indigo-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-700 text-center">First Aid</span>
+                </button>
+                <!-- Category Card 5 -->
+                <button onclick="simulateSearch('digestive health')" class="category-btn bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300 flex flex-col items-center justify-center border-t-4 border-green-500">
+                    <i class="fas fa-stomach text-3xl text-green-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-700 text-center">Digestive Health</span>
+                </button>
+                <!-- Category Card 6 -->
+                <button onclick="simulateSearch('baby care')" class="category-btn bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300 flex flex-col items-center justify-center border-t-4 border-pink-500">
+                    <i class="fas fa-baby text-3xl text-pink-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-700 text-center">Baby Care</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Featured Products (Real-time product display area) -->
+        <section>
+            <h2 id="featured-title" class="text-2xl font-bold text-gray-700 mb-4">Hot Deals Today</h2>
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Products dynamically loaded here from Firestore -->
+            </div>
+        </section>
+
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-10 p-6">
+        <div class="container mx-auto text-center text-sm">
+            &copy; 2023 404 Pharmacy Management System. All rights reserved.
+            <div id="app-id-display" class="mt-1 text-xs text-gray-400">App ID: Loading...</div>
+        </div>
+    </footer>
+
+    <!-- Video Consultation/Feature Unavailable Modal -->
+    <div id="popup" class="modal-overlay">
+        <div class="modal-content rounded-xl shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h2 id="modal-title" class="text-xl font-bold text-gray-800">Feature Information</h2>
+                <button onclick="closePopup()" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p id="modal-message" class="text-gray-700 mb-4">
+                This feature is simulated. In a full application, this button would lead you to a dedicated page to schedule your consultation or view search results.
+            </p>
+            <div id="search-details" class="bg-gray-50 p-3 rounded-lg hidden">
+                <p class="font-semibold text-gray-700">Simulated Action:</p>
+                <p id="simulated-term" class="text-emerald-600 font-mono"></p>
+            </div>
+            <div class="flex justify-end mt-4">
+                <button onclick="closePopup()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition duration-300">
+                    Got It
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal-overlay">
+        <div class="modal-content rounded-xl shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h2 class="text-2xl font-bold text-gray-800"><i class="fas fa-lock mr-2 text-emerald-600"></i> Staff Login</h2>
+                <button onclick="closeLoginModal()" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="login-form" onsubmit="event.preventDefault(); handleLoginWithEmailPassword()">
+                <div class="mb-4">
+                    <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="login-email" required
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" 
+                           placeholder="staff@example.com">
+                </div>
+                <div class="mb-6">
+                    <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="login-password" required
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500" 
+                           placeholder="********">
+                </div>
+
+                <div id="login-error" class="text-red-500 text-sm mb-4 hidden font-semibold p-2 bg-red-50 rounded-lg border border-red-200"></div>
+
+                <button type="submit" id="login-submit-btn" 
+                        class="w-full bg-emerald-600 text-white p-3 rounded-lg font-bold hover:bg-emerald-700 transition duration-300">
+                    Log In
+                </button>
+            </form>
+
+            <div class="mt-4 pt-4 border-t border-gray-200">
+                <p class="text-sm text-gray-500 mb-2">Use these credentials (you must register them first in your Firebase Console):</p>
+                <p class="text-xs text-gray-600 font-mono font-bold text-emerald-800">**Admin:** `admin@gmail.com` / `lionasad02`</p>
+                <p class="text-xs text-gray-600 font-mono">Employee: `employee@test.com` / `password`</p>
+                <p class="text-xs text-red-500 mt-2">Note: Roles (admin/employee) must be manually assigned in Firestore after registration to enable dashboard access.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, signOut, 
+            signInWithEmailAndPassword
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, collection, query, where, onSnapshot, getDocs, doc, setDoc, getDoc, 
+            serverTimestamp, writeBatch, setLogLevel 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // === USER PROVIDED FALLBACK CONFIGURATION ===
+        // This configuration is used only if the Canvas environment variables are not available.
+        const USER_FALLBACK_CONFIG = {
+            apiKey: "AIzaSyBMNAwFGAjwfM5tpQxMXUIsCVj-H11VB1g",
+            authDomain: "pharmacy-8480c.firebaseapp.com",
+            projectId: "pharmacy-8480c",
+            storageBucket: "pharmacy-8480c.firebasestorage.app",
+            messagingSenderId: "170776799958",
+            appId: "1:170776799958:web:9a4d89e5b478b335ee7777"
+        };
+
+        // Global Firebase and App variables (Prioritizing Canvas environment variables)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : USER_FALLBACK_CONFIG;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app;
+        let db;
+        let auth;
+        let currentUserId = null;
+        let currentUserRole = 'guest'; // Role: 'admin', 'employee', 'authenticated', or 'guest'
+        let isAuthReady = false;
+
+        // Set up the collection paths
+        const PUBLIC_PRODUCTS_PATH = `artifacts/${appId}/public/data/products`;
+        
+        // Private collection to store user roles (Admin/Employee data)
+        const PRIVATE_USER_ROLE_PATH = (userId) => `artifacts/${appId}/users/${userId}/roles/user_role`;
+
+        /**
+         * Renders a single product card HTML string.
+         * @param {Object} product 
+         * @returns {string}
+         */
+        function createProductCard(product) {
+            // Placeholder images based on color property for variety
+            const imgUrl = product.imgUrl || `https://placehold.co/400x300/e0f2f1/047857?text=${product.name.replace(/ /g, '+')}`;
+            const displayPrice = `$${typeof product.price === 'number' ? product.price.toFixed(2) : '0.00'}`;
+
+            return `
+                <div class="product-card bg-white p-4 rounded-xl shadow-md hover:shadow-lg transition duration-300 flex flex-col">
+                    <img src="${imgUrl}" alt="${product.name}" class="rounded-lg mb-3 h-32 object-cover w-full">
+                    <h3 class="text-lg font-semibold text-gray-800 truncate">${product.name}</h3>
+                    <p class="text-sm text-gray-500 mb-2">${product.desc || 'No description available'}</p>
+                    <div class="flex justify-between items-center mt-auto">
+                        <span class="text-xl font-bold text-emerald-600">${displayPrice}</span>
+                        <button class="bg-emerald-500 text-white px-4 py-2 rounded-full text-sm hover:bg-emerald-600 transition duration-300" 
+                                onclick="showPopup('add_to_cart', '${product.name}')">
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        /**
+         * Renders the list of products to the grid.
+         * @param {Array} products 
+         */
+        function renderProducts(products) {
+            const grid = document.getElementById('product-grid');
+            const loading = document.getElementById('loading-indicator');
+            loading.classList.add('hidden');
+            grid.innerHTML = ''; // Clear existing content
+
+            if (products.length === 0) {
+                grid.innerHTML = '<p class="text-lg text-gray-500 col-span-full py-8 text-center">No products found for this query.</p>';
+                return;
+            }
+
+            products.forEach(product => {
+                grid.innerHTML += createProductCard(product);
+            });
+        }
+
+        /**
+         * Fetches products in real-time from Firestore based on a search term or category.
+         * Uses onSnapshot for real-time updates.
+         * @param {string} term 
+         */
+        function fetchProductsFromFirestore(term) {
+            if (!db) {
+                console.error("Firestore is not initialized.");
+                return;
+            }
+            
+            const titleElement = document.getElementById('featured-title');
+            const productsRef = collection(db, PUBLIC_PRODUCTS_PATH);
+            let q;
+
+            // 1. Determine the Firestore Query
+            if (term.toLowerCase() === 'hot deals today') {
+                titleElement.textContent = "Hot Deals Today";
+                // Query where the 'isHotDeal' field is true (for default view)
+                q = query(productsRef, where('isHotDeal', '==', true));
+            } else {
+                titleElement.textContent = `Search Results for: "${term}"`;
+                // Simple search: checks if name or desc starts with the term (requires a full text index in a real setup, but we use where for compatibility)
+                q = query(productsRef, where('category', '==', term.toLowerCase()));
+            }
+            
+            // Show loading indicator
+            document.getElementById('loading-indicator').classList.remove('hidden');
+
+            // 2. Set up the Real-time Listener (onSnapshot)
+            onSnapshot(q, (snapshot) => {
+                const products = [];
+                snapshot.forEach((doc) => {
+                    products.push({ id: doc.id, ...doc.data() });
+                });
+                renderProducts(products);
+            }, (error) => {
+                console.error("Error fetching documents: ", error);
+                document.getElementById('loading-indicator').classList.add('hidden');
+                document.getElementById('product-grid').innerHTML = 
+                    `<p class="text-lg text-red-500 col-span-full py-8 text-center">Error loading products: ${error.message}</p>`;
+            });
+        }
+        
+        /**
+         * Handles the search action from the input or a category click.
+         * @param {string} term 
+         */
+        function simulateSearch(term) {
+            const termDisplay = document.getElementById('simulated-term');
+            
+            // 1. Fetch products using the new Firestore logic
+            fetchProductsFromFirestore(term);
+
+            // 2. Show the popup only for direct category clicks
+            if (term !== document.getElementById('search-input').value.trim() && term.toLowerCase() !== 'hot deals today') {
+                showPopup('search', term);
+                termDisplay.textContent = `Category: ${term}`;
+                document.getElementById('search-details').classList.remove('hidden');
+            } else if (term.toLowerCase() !== 'hot deals today') {
+                // Manual search input
+                document.getElementById('search-details').classList.add('hidden');
+            }
+
+            // Scroll to search results
+            document.getElementById('featured-title').scrollIntoView({ behavior: 'smooth' });
+        }
+
+
+        // === Authentication and Initialization ===
+
+        /**
+         * Fetches the custom role for a given user ID.
+         * @param {string} userId 
+         * @returns {Promise<string>} Role ('admin', 'employee', or 'authenticated')
+         */
+        async function fetchUserRole(userId) {
+            if (!db || !userId) return 'authenticated';
+            
+            try {
+                const roleDocRef = doc(db, PRIVATE_USER_ROLE_PATH(userId));
+                const docSnap = await getDoc(roleDocRef);
+                
+                if (docSnap.exists() && docSnap.data().role) {
+                    return docSnap.data().role.toLowerCase();
+                }
+            } catch (error) {
+                console.warn("Could not fetch user role. Defaulting to 'authenticated'.", error);
+            }
+            return 'authenticated';
+        }
+
+        /**
+         * Updates the UI based on the current user's state and role.
+         * @param {firebase.User | null} user 
+         */
+        async function updateAuthUI(user) {
+            const authStatusDiv = document.getElementById('auth-status');
+            const loginToggleBtn = document.getElementById('login-toggle-btn');
+            const mobileAuthToggleBtn = document.getElementById('mobile-auth-toggle-btn');
+            const dashboardLink = document.getElementById('dashboard-link');
+            const mobileDashboardLink = document.getElementById('mobile-dashboard-link');
+
+            // Determine if the user is truly "logged in" (non-anonymous)
+            const isUserLoggedIn = user && !user.isAnonymous;
+            
+            if (isUserLoggedIn) {
+                currentUserId = user.uid;
+                
+                // Fetch role only if the user is not anonymous
+                currentUserRole = await fetchUserRole(user.uid);
+
+                // Update Auth Toggle Button to Sign Out
+                loginToggleBtn.textContent = 'Sign Out';
+                loginToggleBtn.classList.replace('bg-emerald-600', 'bg-red-500');
+                loginToggleBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-red-600');
+                
+                mobileAuthToggleBtn.innerHTML = '<i class="fas fa-sign-out-alt mr-3"></i>Sign Out';
+                mobileAuthToggleBtn.classList.replace('bg-emerald-600', 'bg-red-500');
+                mobileAuthToggleBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-red-600');
+                
+                // Display User Status
+                const displayName = currentUserRole.charAt(0).toUpperCase() + currentUserRole.slice(1);
+
+                authStatusDiv.innerHTML = `
+                    <i class="fas fa-user-circle text-xl ${currentUserRole === 'admin' ? 'text-red-600' : currentUserRole === 'employee' ? 'text-orange-500' : 'text-emerald-600'}"></i>
+                    <span class="text-xs font-medium text-gray-700 hidden md:block" title="Role">${displayName}</span>
+                `;
+
+                // Show Dashboard link for Admin and Employee
+                if (currentUserRole === 'admin' || currentUserRole === 'employee') {
+                    dashboardLink.classList.remove('hidden');
+                    mobileDashboardLink.classList.remove('hidden');
+                } else {
+                    dashboardLink.classList.add('hidden');
+                    mobileDashboardLink.classList.add('hidden');
+                }
+
+            } else {
+                // Signed Out/Guest (includes anonymous users from initial sign-in)
+                currentUserId = user ? user.uid : null; // Keep anonymous ID if present for Firestore access
+                currentUserRole = 'guest';
+
+                // Update Auth Toggle Button to Login
+                loginToggleBtn.textContent = 'Login';
+                loginToggleBtn.classList.replace('bg-red-500', 'bg-emerald-600');
+                loginToggleBtn.classList.replace('hover:bg-red-600', 'hover:bg-emerald-700');
+                
+                mobileAuthToggleBtn.innerHTML = '<i class="fas fa-sign-in-alt mr-3"></i>Login';
+                mobileAuthToggleBtn.classList.replace('bg-red-500', 'bg-emerald-600');
+                mobileAuthToggleBtn.classList.replace('hover:bg-red-600', 'hover:bg-emerald-700');
+                
+                // Display Guest Status
+                authStatusDiv.innerHTML = `
+                    <i class="fas fa-user-slash text-xl text-gray-400"></i>
+                    <span class="text-xs font-medium text-gray-500">Guest</span>
+                `;
+                dashboardLink.classList.add('hidden');
+                mobileDashboardLink.classList.add('hidden');
+            }
+            document.getElementById('app-id-display').textContent = `App ID: ${appId}`;
+        }
+
+        /**
+         * Toggles between opening the login modal and signing out.
+         */
+        window.handleAuthToggle = function() {
+            // Check if the current user is signed in with email/password (not anonymous)
+            const isUserLoggedIn = auth.currentUser && !auth.currentUser.isAnonymous;
+
+            if (isUserLoggedIn) {
+                handleSignOut();
+            } else {
+                openLoginModal();
+            }
+        }
+
+        async function handleSignOut() {
+            try {
+                await signOut(auth);
+                // After sign out, re-sign in anonymously to maintain a session (if no initial token)
+                // This is crucial for Firebase Firestore security rules, but UI is handled by onAuthStateChanged
+                if (!initialAuthToken) {
+                    await signInAnonymously(auth);
+                }
+                console.log("User signed out successfully.");
+            } catch (error) {
+                console.error("Error signing out:", error);
+            }
+        }
+        
+        async function handleSignIn() {
+             try {
+                if (initialAuthToken) {
+                    // Sign in with the environment's custom token (for Canvas environment)
+                    await signInWithCustomToken(auth, initialAuthToken);
+                    console.log("Signed in with custom token.");
+                } else {
+                    // Fallback to anonymous sign-in if no custom token is available
+                    await signInAnonymously(auth);
+                    console.log("Signed in anonymously.");
+                }
+            } catch (error) {
+                console.error("Authentication Error (Initial Sign-in):", error);
+            }
+        }
+        
+        // Made public for use in the form's onsubmit attribute
+        window.handleLoginWithEmailPassword = async function() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+            const submitBtn = document.getElementById('login-submit-btn');
+            
+            errorDiv.classList.add('hidden');
+            submitBtn.textContent = 'Logging in...';
+            submitBtn.disabled = true;
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                closeLoginModal();
+                // The onAuthStateChanged listener will handle UI update and role check
+                console.log("User logged in:", userCredential.user.uid);
+            } catch (error) {
+                console.error("Login Error:", error.code, error.message);
+                
+                let message = `Login failed (Code: ${error.code}). Check your browser console for the specific error details.`;
+                
+                switch(error.code) {
+                    case 'auth/user-not-found':
+                    case 'auth/wrong-password':
+                        message = 'Invalid email or password.';
+                        break;
+                    case 'auth/invalid-email':
+                        message = 'The email address is not formatted correctly.';
+                        break;
+                    case 'auth/network-request-failed':
+                        message = 'Network error. Please check your connection.';
+                        break;
+                    case 'auth/internal-error':
+                        message = 'Internal Firebase Error. **Please verify Email/Password sign-in is enabled in your Firebase console.**';
+                        break;
+                    default:
+                        message = `Login failed. Ensure the user is registered in Firebase Auth and Email/Password sign-in is enabled. (Code: ${error.code})`;
+                }
+
+                errorDiv.textContent = message;
+                errorDiv.classList.remove('hidden');
+            } finally {
+                submitBtn.textContent = 'Log In';
+                submitBtn.disabled = false;
+            }
+        }
+
+
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                console.error("Firebase configuration is missing.");
+                document.getElementById('loading-indicator').textContent = "Error: Firebase config missing.";
+                return;
+            }
+            
+            // Initialize App
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            setLogLevel('debug');
+            
+            // 1. Handle Initial Sign In (Custom Token or Anonymous)
+            handleSignIn();
+
+            // 2. Set up Auth State Listener - This is the primary trigger for UI updates
+            onAuthStateChanged(auth, (user) => {
+                updateAuthUI(user);
+                isAuthReady = true;
+                // Once authenticated/session is established, load the initial data
+                if (db) {
+                    simulateSearch('Hot Deals Today');
+                }
+            });
+        }
+        
+        // === Placeholder Data Population (Optional, for easy setup) ===
+        
+        // This function adds default data to Firestore if the collection is empty.
+        async function populateDefaultProducts() {
+            if (!db) return;
+            const productsRef = collection(db, PUBLIC_PRODUCTS_PATH);
+            const snapshot = await getDocs(productsRef);
+
+            if (snapshot.empty) {
+                console.log("Product collection is empty. Populating with default data...");
+                const defaultProducts = [
+                    { name: "High-Dose Vitamin C", desc: "Immunity Boost, 60 capsules", price: 12.99, category: "vitamins", color: "yellow", isHotDeal: true },
+                    { name: "Fever Reducer Tablets", desc: "Fast-acting relief for headaches", price: 5.99, category: "fever", color: "red", isHotDeal: true },
+                    { name: "Soothing Anti-Itch Cream", desc: "Relief for minor skin irritations", price: 7.25, category: "skincare", color: "sky", isHotDeal: false },
+                    { name: "Digestive Probiotics", desc: "Supports gut health, 90 capsules", price: 24.00, category: "digestive health", color: "green", isHotDeal: true },
+                    { name: "Hydrating Sunscreen SPF 50", desc: "Broad Spectrum, 50ml", price: 14.99, category: "skincare", color: "sky", isHotDeal: true },
+                    { name: "Bandage Variety Pack", desc: "Waterproof and flexible", price: 4.99, category: "first aid", color: "indigo", isHotDeal: false },
+                    { name: "Baby Diaper Rash Cream", desc: "Zinc oxide protection", price: 11.00, category: "baby care", color: "pink", isHotDeal: false },
+                    { name: "Infant Paracetamol Drops", desc: "For baby fever and pain", price: 6.50, category: "fever", color: "red", isHotDeal: false },
+                ];
+                
+                const batch = writeBatch(db);
+                defaultProducts.forEach((product, index) => {
+                    const productDocRef = doc(productsRef, `product_${index}`);
+                    batch.set(productDocRef, { ...product, createdAt: serverTimestamp() });
+                });
+
+                await batch.commit();
+                console.log("Default products populated successfully.");
+            }
+        }
+        
+        // This function provides guidance for manual role creation.
+        // It's just a console message, no code execution.
+        async function populateDefaultRoles() {
+            if (!db) return;
+            
+            console.warn("\n--- ROLE SETUP INSTRUCTION (REQUIRED FOR DASHBOARD ACCESS) ---\n");
+            console.warn("To enable Admin/Employee dashboard access, you MUST manually perform these steps:");
+            console.warn("1. Register `admin@gmail.com` (password: `lionasad02`) and `employee@test.com` (password: `password`) in your Firebase Authentication console (enable Email/Password sign-in).");
+            console.warn("2. Log in with the account in this app to get the UID (or find it in the Auth users list).");
+            console.warn("3. In your Firestore console, for EACH user, create a document at the path:");
+            console.warn(`   artifacts/${appId}/users/{USER_UID}/roles/user_role`);
+            console.warn("4. In the 'user_role' document, add a single field:");
+            console.warn("   Field: 'role', Value: 'admin' (for admin@gmail.com) or 'employee' (for employee@test.com)");
+            console.warn("\n--------------------------------------------------------------\n");
+        }
+
+
+        // === Modal Logic (General Popup) ===
+
+        window.showPopup = function(type, term = '') {
+            const popup = document.getElementById("popup");
+            const title = document.getElementById('modal-title');
+            const message = document.getElementById('modal-message');
+            const searchDetails = document.getElementById('search-details');
+            const simulatedTerm = document.getElementById('simulated-term');
+
+            searchDetails.classList.add('hidden');
+            simulatedTerm.textContent = '';
+            
+            if (type === 'video') {
+                title.textContent = "Video Consultation Feature";
+                message.innerHTML = 'Thank you for your interest! In a full application, you would be redirected to a dedicated page to select a doctor and schedule your <span class="font-semibold text-rose-600">secure video consultation</span>.';
+            } else if (type === 'search') {
+                title.textContent = "Search/Category Simulation";
+                message.innerHTML = 'The product list below has been filtered in real-time by the Firestore database. In a full system, this would load a new search results page.';
+                searchDetails.classList.remove('hidden');
+                simulatedTerm.textContent = `Category: ${term}`;
+            } else if (type === 'add_to_cart') {
+                title.textContent = "Cart Operation Simulated";
+                message.innerHTML = `You attempted to add **${term}** to the cart. This action would typically update a Firestore collection for your private cart data (e.g., \`/artifacts/${appId}/users/${currentUserId}/cart\`).`;
+            } else if (type === 'dashboard') {
+                 title.textContent = `Welcome, ${currentUserRole.toUpperCase()}!`;
+                 message.innerHTML = `This is the simulated administrative dashboard. In a full application, this area would allow you to manage inventory, view employee shifts, or process orders.`;
+            }
+
+            popup.style.display = "block";
+        }
+
+        window.closePopup = function() {
+            document.getElementById("popup").style.display = "none";
+        }
+        
+        // === Modal Logic (Login Modal) ===
+
+        function openLoginModal() {
+            document.getElementById('login-modal').style.display = "block";
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-email').focus();
+        }
+
+        window.closeLoginModal = function() {
+            document.getElementById('login-modal').style.display = "none";
+            document.getElementById('login-form').reset();
+        }
+
+        // Close any modal when clicking outside
+        window.onclick = function(event) {
+            const popup = document.getElementById("popup");
+            const loginModal = document.getElementById("login-modal");
+            
+            if (event.target === popup) {
+                closePopup();
+            }
+            if (event.target === loginModal) {
+                closeLoginModal();
+            }
+        }
+        
+        // === Event Listeners ===
+
+        // Search functionality for button click
+        document.getElementById('search-button').addEventListener('click', function() {
+            const searchTerm = document.getElementById('search-input').value.trim();
+            if (searchTerm !== '') {
+                simulateSearch(searchTerm);
+            }
+        });
+
+        // Search functionality for 'Enter' key press
+        document.getElementById('search-input').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                const searchTerm = document.getElementById('search-input').value.trim();
+                if (searchTerm !== '') {
+                    simulateSearch(searchTerm);
+                }
+            }
+        });
+
+        // Mobile Menu Toggles
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const closeMobileMenuBtn = document.getElementById('close-mobile-menu');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.remove('hidden');
+            setTimeout(() => {
+                mobileMenu.classList.remove('translate-x-full');
+            }, 10);
+        });
+
+        closeMobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.add('translate-x-full');
+            setTimeout(() => {
+                mobileMenu.classList.add('hidden');
+            }, 300);
+        });
+
+        // Initialize Firebase and start the app
+        window.onload = function() {
+             initFirebase();
+             // Optional: Uncomment the lines below for easy setup if database is empty
+             // populateDefaultProducts();
+             // populateDefaultRoles(); 
+        };
+    </script>
+</body>
+</html>
